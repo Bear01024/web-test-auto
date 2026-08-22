@@ -131,7 +131,7 @@ def render_cases(cases: list[TestCase], doc_label: str) -> None:
     st.subheader("📋 用例列表")
     for (tag, method, path), items in group_cases(selected).items():
         with st.expander(f"{method} {path}（{len(items)} 条）", expanded=False):
-            st.markdown(f"{badge(tag, '#e2e3e5')} {badge(method, '#cfe2ff', '#084298')}")
+            st.markdown(f"{badge(tag, '#d6e3ec', '#33586e')} {badge(method, '#cfe2ff', '#084298')}")
             frame = pd.DataFrame(
                 [
                     {
