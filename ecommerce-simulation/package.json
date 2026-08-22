@@ -1,0 +1,13 @@
+{
+  "name": "ecommerce-simulation",
+  "private": true,
+  "scripts": {
+    "qa:install-browser": "node scripts/install-playwright-browser.cjs",
+    "qa:ui": "playwright test -c playwright.ui.config.ts",
+    "qa:ui:headed": "playwright test -c playwright.ui.config.ts --headed",
+    "qa:ui:report": "playwright show-report qa/ui-automation/artifacts/html-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0"
+  }
+}

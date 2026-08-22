@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <title>Cart</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/cart.css" />
+</head>
+
+<body>
+  <nav class="navbar" id="navbar">
+  </nav>
+  <div class="hero" style="background-image: url(assets/img/9.jpeg);">
+    <div class="overlay"></div>
+    <div class="herocontent">
+      <h1 class="herotitle">Thanks for shopping with us</h1>
+      <p class="herosub">Your order summary in mentioned below.</p>
+    </div>
+  </div>
+  <main class="section">
+    <div class="cart-page">
+      <div class="cart-items" id="cart-items">
+        <!-- cart.js will render items here -->
+      </div>
+      <aside class="cart-summary" id="cart-summary">
+        <h3>Order Summary</h3>
+        <div id="summary-rows"></div>
+        <div class="summary-total" id="summary-total">Total: ₹0</div>
+        <button class="btn-checkout" id="btn-checkout">Checkout</button>
+        <button class="btn-clear" id="btn-clear">Clear Cart</button>
+      </aside>
+    </div>
+  </main>
+  <div class="footer" id="footer">
+  </div>
+  <script type="module" src="js/cart.js"></script>
+  <script type="module" src="js/global.js"></script>
+</body>
+
+</html>

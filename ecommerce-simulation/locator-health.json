@@ -1,0 +1,58 @@
+{
+  "overview": {
+    "filesChecked": 2,
+    "targetsFound": 9,
+    "healthyTargets": 7,
+    "riskyTargets": 2,
+    "healthIndex": 78,
+    "grade": "B"
+  },
+  "byFile": [
+    {
+      "module": "js/cart.js",
+      "riskyTargets": [
+        {
+          "module": "js/cart.js",
+          "lineNo": 35,
+          "target": "Continue shopping",
+          "tagName": "a",
+          "qaHook": "qa-cart-continue-shopping",
+          "note": "建议补充 data-qa 或可访问名称"
+        }
+      ],
+      "riskCount": 1
+    },
+    {
+      "module": "js/checkout.js",
+      "riskyTargets": [
+        {
+          "module": "js/checkout.js",
+          "lineNo": 45,
+          "target": "Continue shopping",
+          "tagName": "a",
+          "qaHook": "qa-checkout-continue-shopping",
+          "note": "建议补充 data-qa 或可访问名称"
+        }
+      ],
+      "riskCount": 1
+    }
+  ],
+  "actions": [
+    {
+      "module": "js/cart.js",
+      "lineNo": 35,
+      "target": "Continue shopping",
+      "tagName": "a",
+      "qaHook": "qa-cart-continue-shopping",
+      "note": "建议补充 data-qa 或可访问名称"
+    },
+    {
+      "module": "js/checkout.js",
+      "lineNo": 45,
+      "target": "Continue shopping",
+      "tagName": "a",
+      "qaHook": "qa-checkout-continue-shopping",
+      "note": "建议补充 data-qa 或可访问名称"
+    }
+  ]
+}

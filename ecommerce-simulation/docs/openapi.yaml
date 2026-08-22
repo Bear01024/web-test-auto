@@ -1,0 +1,926 @@
+openapi: 3.0.3
+info:
+  title: E-Com Simulation API
+  version: 1.0.0
+  description: |
+    电商演示店（ecommerce-simulation）的后端接口契约。
+
+    当前仓库是纯前端静态站：商品来自 `js/data.js`，购物车与订单存在 `localStorage`。
+    本文件把现有页面行为收敛成 REST 约定，方便后续接 Mock / 真实后端，或给接口测试使用。
+
+    **已对齐的业务规则**
+
+    - 货币为 INR，价格为整数卢比（页面展示为 `₹`）。
+    - 分类取值与导航一致：`new` / `men` / `women` / `sports` / `lifestyle` / `accessories` / `sale`。
+    - 购物车行项目带商品快照（`id`、`name`、`price`、`image`、`qty`），数量最小为 1。
+    - 运费：小计 `>= 2000` 免运费，否则固定 `50`。
+    - 小费可选，缺省或非法值按 `0` 处理，不能为负。
+    - 支付方式目前仅支持货到付款（`cod` / `Cash on Delivery`）。
+    - 下单时姓名、地址必填；空购物车不可下单。
+    - 订单号格式：`ORD` + 毫秒时间戳，例如 `ORD1724300000000`。
+    - 下单成功后清空购物车。
+  contact:
+    name: E-Com Simulation
+  license:
+    name: MIT
+
+servers:
+  - url: http://localhost:3000/api/v1
+    description: 本地 Mock / 未来后端
+  - url: /api/v1
+    description: 相对路径（与静态站同域）
+
+tags:
+  - name: Products
+    description: 商品目录
+  - name: Categories
+    description: 商品分类
+  - name: Cart
+    description: 访客购物车（对应前端 `localStorage.cart`）
+  - name: Orders
+    description: 下单与订单查询（对应前端 `localStorage.orders`）
+  - name: Invoice
+    description: 发票读取（对应 `invoice.html?order=`）
+
+paths:
+  /products:
+    get:
+      tags: [Products]
+      summary: 商品列表
+      description: |
+        对应分类页 `category.html`。不传 `category` 时返回全部商品；
+        传入未知分类时返回空列表（与当前前端 `filter` 行为一致，不报 404）。
+      operationId: listProducts
+      parameters:
+        - $ref: "#/components/parameters/CategoryQuery"
+      responses:
+        "200":
+          description: 商品列表
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductListResponse"
+              examples:
+                all:
+                  summary: 全部商品
+                  value:
+                    items:
+                      - id: 1
+                        name: Men's Hoodie
+                        category: men
+                        price: 2999
+                        image: assets/img/1.jpg
+                        desc: Comfortable cotton hoodie for daily wear.
+                      - id: 3
+                        name: Women's Dress
+                        category: women
+                        price: 1299
+                        image: assets/img/3.png
+                        desc: Floral printed dress for summer.
+                    total: 9
+                men:
+                  summary: 仅男装
+                  value:
+                    items:
+                      - id: 1
+                        name: Men's Hoodie
+                        category: men
+                        price: 2999
+                        image: assets/img/1.jpg
+                        desc: Comfortable cotton hoodie for daily wear.
+                    total: 2
+
+  /products/{id}:
+    get:
+      tags: [Products]
+      summary: 商品详情
+      description: 对应商品页 `product.html?id=`。找不到商品时与前端「Product not found」一致，返回 404。
+      operationId: getProduct
+      parameters:
+        - $ref: "#/components/parameters/ProductId"
+      responses:
+        "200":
+          description: 商品详情
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+              examples:
+                hoodie:
+                  $ref: "#/components/examples/ProductHoodie"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /categories:
+    get:
+      tags: [Categories]
+      summary: 分类列表
+      description: |
+        对应首页「Shop By Category」与导航栏分类。
+        `sale` 在导航中存在，但当前目录没有该分类商品。
+      operationId: listCategories
+      responses:
+        "200":
+          description: 分类列表
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryListResponse"
+              example:
+                items:
+                  - code: men
+                    name: Men
+                    note: Shirts, pants & more
+                  - code: women
+                    name: Women
+                    note: Dresses, tops & accessories
+                  - code: new
+                    name: New Arrivals
+                    note: Fresh drops this week
+                  - code: accessories
+                    name: Accessories
+                    note: Bags, hats & more
+                  - code: sports
+                    name: Sports
+                    note: Jerseys & performance wear
+                  - code: lifestyle
+                    name: Lifestyle
+                    note: Everyday sneakers
+                  - code: sale
+                    name: Sale
+                    note: Promotional items
+
+  /cart:
+    get:
+      tags: [Cart]
+      summary: 读取当前购物车
+      description: |
+        对应购物车页 `cart.html`。空车时 `items` 为空数组，金额全部为 0。
+        演示环境用会话标识当前访客购物车；未带会话时返回空车。
+      operationId: getCart
+      responses:
+        "200":
+          description: 购物车及金额汇总
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+              examples:
+                empty:
+                  summary: 空车
+                  value:
+                    items: []
+                    itemCount: 0
+                    subtotal: 0
+                    shipping: 0
+                    total: 0
+                withItems:
+                  $ref: "#/components/examples/CartWithItems"
+
+  /cart/items:
+    post:
+      tags: [Cart]
+      summary: 加入购物车
+      description: |
+        对应商品页 **Add to Cart**。
+        若该商品已在车中，则累加数量；否则写入商品快照后新增一行。
+      operationId: addCartItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCartItemRequest"
+            examples:
+              addHoodie:
+                value:
+                  productId: 1
+                  qty: 2
+      responses:
+        "200":
+          description: 加入后的购物车
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+              examples:
+                added:
+                  $ref: "#/components/examples/CartWithItems"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /cart/items/{productId}:
+    patch:
+      tags: [Cart]
+      summary: 修改购物车数量
+      description: |
+        对应购物车页 `+` / `-` / 数量输入框。
+        `qty` 最小为 1；小于 1 时按 1 处理（与前端 `change` 行为一致）。
+      operationId: updateCartItem
+      parameters:
+        - $ref: "#/components/parameters/CartProductId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCartItemRequest"
+            example:
+              qty: 3
+      responses:
+        "200":
+          description: 更新后的购物车
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Cart]
+      summary: 移除购物车中的一行
+      description: 对应购物车页 **Remove**。
+      operationId: removeCartItem
+      parameters:
+        - $ref: "#/components/parameters/CartProductId"
+      responses:
+        "200":
+          description: 移除后的购物车
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /cart/clear:
+    post:
+      tags: [Cart]
+      summary: 清空购物车
+      description: 对应购物车页 **Clear**。前端会先二次确认，接口本身直接清空。
+      operationId: clearCart
+      responses:
+        "200":
+          description: 已清空
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+              example:
+                items: []
+                itemCount: 0
+                subtotal: 0
+                shipping: 0
+                total: 0
+
+  /checkout/preview:
+    post:
+      tags: [Orders]
+      summary: 结算预览
+      description: |
+        对应结算页右侧 Order Summary。
+        用当前购物车计算小计、运费，并按请求中的小费算出应付总额。
+        空车时金额为 0，且不能继续下单。
+      operationId: previewCheckout
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutPreviewRequest"
+            example:
+              tip: 50
+      responses:
+        "200":
+          description: 结算预览
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutPreview"
+              examples:
+                ready:
+                  $ref: "#/components/examples/CheckoutPreviewReady"
+                empty:
+                  summary: 空车
+                  value:
+                    items: []
+                    subtotal: 0
+                    shipping: 0
+                    tip: 0
+                    total: 0
+                    canPlaceOrder: false
+
+  /orders:
+    get:
+      tags: [Orders]
+      summary: 当前访客的订单列表
+      description: 对应前端 `localStorage.orders`。按创建时间倒序。
+      operationId: listOrders
+      responses:
+        "200":
+          description: 订单列表
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderListResponse"
+    post:
+      tags: [Orders]
+      summary: 提交订单
+      description: |
+        对应结算页 **Place Order**。
+
+        校验顺序：
+        1. 购物车不能为空，否则 409。
+        2. `customer.name`、`customer.address` 必填，否则 400。
+        3. 小费非法或为负时按 0。
+        4. 运费按当时小计计算并写入订单快照。
+        5. 成功后清空购物车，返回订单（含 `ORD{timestamp}`）。
+      operationId: placeOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlaceOrderRequest"
+            examples:
+              valid:
+                $ref: "#/components/examples/PlaceOrderValid"
+              missingAddress:
+                summary: 缺少地址（会 400）
+                value:
+                  customer:
+                    name: Ada Lovelace
+                    email: ada@example.com
+                  tip: 0
+      responses:
+        "201":
+          description: 下单成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+              examples:
+                created:
+                  $ref: "#/components/examples/OrderCreated"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          description: 购物车为空，无法下单
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: CART_EMPTY
+                message: Your cart is empty.
+
+  /orders/{orderId}:
+    get:
+      tags: [Orders]
+      summary: 订单详情
+      description: |
+        按订单号查询。前端发票页在找不到指定单号时会回退到「最近一笔订单」；
+        接口不提供该回退，查不到就返回 404。
+      operationId: getOrder
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          description: 订单详情
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+              examples:
+                created:
+                  $ref: "#/components/examples/OrderCreated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /invoices/{orderId}:
+    get:
+      tags: [Invoice]
+      summary: 发票
+      description: 对应 `invoice.html?order=`。数据来自已落库订单，字段与订单一致，额外给出打印友好的日期文案。
+      operationId: getInvoice
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          description: 发票
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+              examples:
+                invoice:
+                  $ref: "#/components/examples/InvoiceCreated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  parameters:
+    ProductId:
+      name: id
+      in: path
+      required: true
+      description: 商品 ID（当前目录为 1–7、9、10，无 8）
+      schema:
+        type: integer
+        minimum: 1
+        example: 1
+    CartProductId:
+      name: productId
+      in: path
+      required: true
+      description: 购物车行对应的商品 ID
+      schema:
+        type: integer
+        minimum: 1
+        example: 1
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      description: 订单号，格式 `ORD` + 毫秒时间戳
+      schema:
+        type: string
+        pattern: "^ORD[0-9]+$"
+        example: ORD1724300000000
+    CategoryQuery:
+      name: category
+      in: query
+      required: false
+      description: 分类筛选。省略则返回全部。未知分类返回空列表。
+      schema:
+        $ref: "#/components/schemas/CategoryCode"
+
+  schemas:
+    CategoryCode:
+      type: string
+      description: 分类代码，与 `category.html?type=` 一致
+      enum: [men, women, new, accessories, sports, lifestyle, sale]
+      example: men
+
+    Product:
+      type: object
+      additionalProperties: false
+      required: [id, name, category, price, image, desc]
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Men's Hoodie
+        category:
+          $ref: "#/components/schemas/CategoryCode"
+        price:
+          type: integer
+          description: 单价，整数卢比
+          minimum: 0
+          example: 2999
+        image:
+          type: string
+          description: 相对静态资源路径
+          example: assets/img/1.jpg
+        desc:
+          type: string
+          example: Comfortable cotton hoodie for daily wear.
+
+    ProductListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Product"
+        total:
+          type: integer
+          description: 当前筛选结果条数
+          example: 9
+
+    Category:
+      type: object
+      additionalProperties: false
+      required: [code, name]
+      properties:
+        code:
+          $ref: "#/components/schemas/CategoryCode"
+        name:
+          type: string
+          example: Men
+        note:
+          type: string
+          example: Shirts, pants & more
+
+    CategoryListResponse:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Category"
+
+    CartItem:
+      type: object
+      additionalProperties: false
+      required: [id, name, price, image, qty]
+      properties:
+        id:
+          type: integer
+          description: 商品 ID
+          example: 1
+        name:
+          type: string
+          example: Men's Hoodie
+        price:
+          type: integer
+          description: 加入时的单价快照
+          example: 2999
+        image:
+          type: string
+          example: assets/img/1.jpg
+        qty:
+          type: integer
+          minimum: 1
+          example: 2
+
+    Cart:
+      type: object
+      additionalProperties: false
+      required: [items, itemCount, subtotal, shipping, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CartItem"
+        itemCount:
+          type: integer
+          description: 所有行数量之和，对应导航栏购物车角标
+          example: 2
+        subtotal:
+          type: integer
+          example: 5998
+        shipping:
+          type: integer
+          description: 小计 >= 2000 为 0，否则为 50
+          example: 0
+        total:
+          type: integer
+          description: 小计 + 运费（预览小费前）
+          example: 5998
+
+    AddCartItemRequest:
+      type: object
+      additionalProperties: false
+      required: [productId]
+      properties:
+        productId:
+          type: integer
+          minimum: 1
+          example: 1
+        qty:
+          type: integer
+          minimum: 1
+          default: 1
+          example: 2
+
+    UpdateCartItemRequest:
+      type: object
+      additionalProperties: false
+      required: [qty]
+      properties:
+        qty:
+          type: integer
+          description: 目标数量，小于 1 时按 1 处理
+          example: 3
+
+    Customer:
+      type: object
+      additionalProperties: false
+      required: [name, address]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          example: Ada Lovelace
+        email:
+          type: string
+          format: email
+          example: ada@example.com
+        phone:
+          type: string
+          example: "9876543210"
+        address:
+          type: string
+          minLength: 1
+          example: House 12, Baker Street, Mumbai, 400001
+
+    PaymentMethod:
+      type: string
+      description: 当前仅货到付款
+      enum: [cod]
+      default: cod
+      example: cod
+
+    CheckoutPreviewRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        tip:
+          type: number
+          minimum: 0
+          default: 0
+          example: 50
+
+    CheckoutPreview:
+      type: object
+      additionalProperties: false
+      required: [items, subtotal, shipping, tip, total, canPlaceOrder]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CartItem"
+        subtotal:
+          type: integer
+          example: 5998
+        shipping:
+          type: integer
+          example: 0
+        tip:
+          type: number
+          example: 50
+        total:
+          type: number
+          description: 小计 + 运费 + 小费
+          example: 6048
+        canPlaceOrder:
+          type: boolean
+          description: 购物车非空时可下单
+          example: true
+
+    PlaceOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [customer]
+      properties:
+        customer:
+          $ref: "#/components/schemas/Customer"
+        tip:
+          type: number
+          minimum: 0
+          default: 0
+          example: 50
+        payment:
+          $ref: "#/components/schemas/PaymentMethod"
+
+    Order:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - createdAt
+        - customer
+        - items
+        - subtotal
+        - shipping
+        - tip
+        - total
+        - payment
+      properties:
+        id:
+          type: string
+          pattern: "^ORD[0-9]+$"
+          example: ORD1724300000000
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-08-22T05:49:00.000Z"
+        customer:
+          $ref: "#/components/schemas/Customer"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CartItem"
+        subtotal:
+          type: integer
+          example: 5998
+        shipping:
+          type: integer
+          example: 0
+        tip:
+          type: number
+          example: 50
+        total:
+          type: number
+          example: 6048
+        payment:
+          type: string
+          description: 落库时的支付方式文案，与前端一致
+          example: Cash on Delivery
+
+    OrderListResponse:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Order"
+
+    Invoice:
+      allOf:
+        - $ref: "#/components/schemas/Order"
+        - type: object
+          additionalProperties: false
+          required: [shopName, invoiceNumber, issuedAt]
+          properties:
+            shopName:
+              type: string
+              example: Shop
+            invoiceNumber:
+              type: string
+              description: 与订单号相同
+              example: ORD1724300000000
+            issuedAt:
+              type: string
+              description: 本地化后的开票时间，供发票页展示
+              example: 8/22/2026, 1:49:00 PM
+
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          example: Please enter your name and address.
+        details:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, message]
+            properties:
+              field:
+                type: string
+                example: customer.address
+              message:
+                type: string
+                example: Address is required.
+
+  responses:
+    BadRequest:
+      description: 请求参数不合法
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            validation:
+              value:
+                code: VALIDATION_ERROR
+                message: Please enter your name and address.
+                details:
+                  - field: customer.address
+                    message: Address is required.
+            invalidQty:
+              value:
+                code: VALIDATION_ERROR
+                message: Quantity must be a number.
+
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            product:
+              value:
+                code: PRODUCT_NOT_FOUND
+                message: Product not found.
+            cartItem:
+              value:
+                code: CART_ITEM_NOT_FOUND
+                message: Cart item not found.
+            order:
+              value:
+                code: ORDER_NOT_FOUND
+                message: Invoice not found.
+
+  examples:
+    ProductHoodie:
+      summary: Men's Hoodie
+      value:
+        id: 1
+        name: Men's Hoodie
+        category: men
+        price: 2999
+        image: assets/img/1.jpg
+        desc: Comfortable cotton hoodie for daily wear.
+    ProductDress:
+      summary: Women's Dress
+      value:
+        id: 3
+        name: Women's Dress
+        category: women
+        price: 1299
+        image: assets/img/3.png
+        desc: Floral printed dress for summer.
+    CartWithItems:
+      summary: 两件连帽衫
+      value:
+        items:
+          - id: 1
+            name: Men's Hoodie
+            price: 2999
+            image: assets/img/1.jpg
+            qty: 2
+        itemCount: 2
+        subtotal: 5998
+        shipping: 0
+        total: 5998
+    CheckoutPreviewReady:
+      summary: 可下单预览
+      value:
+        items:
+          - id: 1
+            name: Men's Hoodie
+            price: 2999
+            image: assets/img/1.jpg
+            qty: 2
+        subtotal: 5998
+        shipping: 0
+        tip: 50
+        total: 6048
+        canPlaceOrder: true
+    PlaceOrderValid:
+      summary: 合法下单
+      value:
+        customer:
+          name: Ada Lovelace
+          email: ada@example.com
+          phone: "9876543210"
+          address: House 12, Baker Street, Mumbai, 400001
+        tip: 50
+        payment: cod
+    OrderCreated:
+      summary: 已创建订单
+      value:
+        id: ORD1724300000000
+        createdAt: "2026-08-22T05:49:00.000Z"
+        customer:
+          name: Ada Lovelace
+          email: ada@example.com
+          phone: "9876543210"
+          address: House 12, Baker Street, Mumbai, 400001
+        items:
+          - id: 1
+            name: Men's Hoodie
+            price: 2999
+            image: assets/img/1.jpg
+            qty: 2
+        subtotal: 5998
+        shipping: 0
+        tip: 50
+        total: 6048
+        payment: Cash on Delivery
+    InvoiceCreated:
+      summary: 发票
+      value:
+        id: ORD1724300000000
+        createdAt: "2026-08-22T05:49:00.000Z"
+        shopName: Shop
+        invoiceNumber: ORD1724300000000
+        issuedAt: "8/22/2026, 1:49:00 PM"
+        customer:
+          name: Ada Lovelace
+          email: ada@example.com
+          phone: "9876543210"
+          address: House 12, Baker Street, Mumbai, 400001
+        items:
+          - id: 1
+            name: Men's Hoodie
+            price: 2999
+            image: assets/img/1.jpg
+            qty: 2
+        subtotal: 5998
+        shipping: 0
+        tip: 50
+        total: 6048
+        payment: Cash on Delivery

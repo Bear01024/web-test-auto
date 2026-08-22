@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "workspace": "ecommerce-simulation",
+    "packageName": "ecommerce-simulation",
+    "uiStack": "static-html",
+    "runner": "playwright",
+    "hasPackageJson": false
+  },
+  "layout": {
+    "screenRoots": ["."],
+    "routeModules": [],
+    "apiModules": [],
+    "authSignals": []
+  },
+  "hints": {
+    "suggestedCaseRoot": "qa/ui-automation/cases",
+    "suggestedModelRoot": "qa/ui-automation/screen-models",
+    "suggestedArtifacts": "qa/ui-automation/artifacts",
+    "configFile": "playwright.ui.config.ts"
+  }
+}

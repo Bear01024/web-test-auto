@@ -1,0 +1,20 @@
+{
+  "headline": {
+    "brokenCount": 0,
+    "buckets": {},
+    "verdict": "green"
+  },
+  "items": [],
+  "playbook": {
+    "topFixes": [
+      "全部通过，可进入 quality_gate 评分并更新 stakeholder brief"
+    ],
+    "retryCmd": "npx playwright test -c playwright.ui.config.ts",
+    "cycle": [
+      "按 bucket 批量修复",
+      "重跑失败 case",
+      "刷新 quality-scorecard.json",
+      "更新 stakeholder-brief.md"
+    ]
+  }
+}

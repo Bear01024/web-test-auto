@@ -1,0 +1,8 @@
+node_modules/
+.playwright-browsers/
+.cursor/
+test-results/
+playwright-report/
+qa/ui-automation/artifacts/html-report/
+qa/ui-automation/artifacts/run-output.json
+qa/ui-automation/support/.auth-state.json

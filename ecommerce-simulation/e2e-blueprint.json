@@ -1,0 +1,188 @@
+{
+  "meta": {
+    "appName": "ecommerce-simulation",
+    "uiStack": "static-html",
+    "serverStack": null,
+    "runner": "playwright"
+  },
+  "screens": [
+    {
+      "key": "home",
+      "label": "首页",
+      "urlPath": "/index.html",
+      "sources": ["index.html", "components/navbar.html", "js/global.js"],
+      "needsLogin": false,
+      "roles": [],
+      "widgets": {
+        "actions": ["Shop Now"],
+        "navTargets": [
+          "/index.html",
+          "/category.html?type=new",
+          "/category.html?type=men",
+          "/category.html?type=women",
+          "/category.html?type=accessories",
+          "/cart.html"
+        ],
+        "forms": [],
+        "grids": [{ "gridName": "shop-by-category", "columns": ["Men", "Women", "New Arrivals", "Accessories"] }],
+        "overlays": []
+      },
+      "endpoints": [],
+      "journeys": [
+        {
+          "title": "从首页进入分类",
+          "sequence": ["访问 /index.html", "点击 Shop Now 或分类卡片", "等待分类页就绪"],
+          "outcome": "到达 /category.html"
+        }
+      ],
+      "candidateCases": [
+        { "code": "R01", "title": "首屏渲染", "kind": "render", "severity": "critical" },
+        { "code": "R02", "title": "导航与分类入口可见", "kind": "render", "severity": "critical" },
+        { "code": "B01", "title": "点击分类卡片进入列表", "kind": "behavior", "severity": "high" }
+      ]
+    },
+    {
+      "key": "category",
+      "label": "分类列表",
+      "urlPath": "/category.html",
+      "sources": ["category.html", "js/category.js", "js/data.js"],
+      "needsLogin": false,
+      "roles": [],
+      "widgets": {
+        "actions": [],
+        "navTargets": ["/product.html"],
+        "forms": [],
+        "grids": [{ "gridName": "product-grid", "columns": ["name", "price"] }],
+        "overlays": []
+      },
+      "endpoints": [],
+      "journeys": [
+        {
+          "title": "按品类浏览并进入商品",
+          "sequence": ["访问 /category.html?type=men", "核对标题与商品网格", "点击商品卡片"],
+          "outcome": "到达 /product.html?id=…"
+        }
+      ],
+      "candidateCases": [
+        { "code": "R01", "title": "首屏渲染", "kind": "render", "severity": "critical" },
+        { "code": "B01", "title": "按 type 筛选列表", "kind": "behavior", "severity": "high" },
+        { "code": "B05", "title": "未知 type 空列表", "kind": "state", "severity": "medium" }
+      ]
+    },
+    {
+      "key": "product",
+      "label": "商品详情",
+      "urlPath": "/product.html",
+      "sources": ["product.html", "js/product.js"],
+      "needsLogin": false,
+      "roles": [],
+      "widgets": {
+        "actions": ["Buy Now", "Add to Cart"],
+        "navTargets": ["/cart.html"],
+        "forms": [],
+        "grids": [],
+        "overlays": []
+      },
+      "endpoints": [],
+      "journeys": [
+        {
+          "title": "加购后去购物车",
+          "sequence": ["访问 /product.html?id=有效id", "点击 Add to Cart", "进入购物车核对数量"],
+          "outcome": "购物车中出现该商品"
+        }
+      ],
+      "candidateCases": [
+        { "code": "R01", "title": "有效 id 渲染详情", "kind": "render", "severity": "critical" },
+        { "code": "B02", "title": "加入购物车", "kind": "behavior", "severity": "high" },
+        { "code": "B03", "title": "立即购买跳转购物车", "kind": "behavior", "severity": "high" },
+        { "code": "B05", "title": "无效 id 显示未找到", "kind": "state", "severity": "medium" }
+      ]
+    },
+    {
+      "key": "cart",
+      "label": "购物车",
+      "urlPath": "/cart.html",
+      "sources": ["cart.html", "js/cart.js"],
+      "needsLogin": false,
+      "roles": [],
+      "widgets": {
+        "actions": ["Checkout", "Clear Cart"],
+        "navTargets": ["/checkout.html", "/index.html"],
+        "forms": [],
+        "grids": [{ "gridName": "cart-items", "columns": ["item", "qty", "price"] }],
+        "overlays": []
+      },
+      "endpoints": [],
+      "journeys": [
+        {
+          "title": "购物车去结算",
+          "sequence": ["购物车有商品", "访问 /cart.html", "点击 Checkout"],
+          "outcome": "到达 /checkout.html"
+        }
+      ],
+      "candidateCases": [
+        { "code": "R01", "title": "首屏渲染", "kind": "render", "severity": "critical" },
+        { "code": "B05", "title": "空车提示继续购物", "kind": "state", "severity": "medium" },
+        { "code": "B03", "title": "清空购物车", "kind": "behavior", "severity": "medium" },
+        { "code": "B02", "title": "有商品时进入结算", "kind": "behavior", "severity": "high" }
+      ]
+    },
+    {
+      "key": "checkout",
+      "label": "结算",
+      "urlPath": "/checkout.html",
+      "sources": ["checkout.html", "js/checkout.js"],
+      "needsLogin": false,
+      "roles": [],
+      "widgets": {
+        "actions": ["Place Order", "Back to Cart"],
+        "navTargets": ["/cart.html", "/invoice.html", "/index.html"],
+        "forms": [
+          { "fieldName": "name", "requiredGuess": true },
+          { "fieldName": "email", "requiredGuess": false },
+          { "fieldName": "phone", "requiredGuess": false },
+          { "fieldName": "address", "requiredGuess": true },
+          { "fieldName": "tip", "requiredGuess": false },
+          { "fieldName": "payment", "requiredGuess": true }
+        ],
+        "grids": [],
+        "overlays": []
+      },
+      "endpoints": [],
+      "journeys": [
+        {
+          "title": "下单后查看发票",
+          "sequence": ["购物车有商品", "访问 /checkout.html", "填写必填收货信息", "点击 Place Order"],
+          "outcome": "打开 /invoice.html?order=… 且购物车清空"
+        }
+      ],
+      "candidateCases": [
+        { "code": "R01", "title": "首屏渲染", "kind": "render", "severity": "critical" },
+        { "code": "B04", "title": "姓名地址必填校验", "kind": "validation", "severity": "high" },
+        { "code": "B02", "title": "提交订单", "kind": "behavior", "severity": "high" },
+        { "code": "B05", "title": "空车时提示继续购物", "kind": "state", "severity": "medium" }
+      ]
+    },
+    {
+      "key": "invoice",
+      "label": "发票",
+      "urlPath": "/invoice.html",
+      "sources": ["invoice.html", "js/invoice.js"],
+      "needsLogin": false,
+      "roles": [],
+      "widgets": {
+        "actions": [],
+        "navTargets": ["/index.html"],
+        "forms": [],
+        "grids": [{ "gridName": "invoice-lines", "columns": ["item", "qty", "amount"] }],
+        "overlays": []
+      },
+      "endpoints": [],
+      "journeys": [],
+      "candidateCases": [
+        { "code": "R01", "title": "有效 order 渲染发票", "kind": "render", "severity": "critical" },
+        { "code": "B05", "title": "缺少 order 参数的空态", "kind": "state", "severity": "medium" }
+      ]
+    }
+  ]
+}

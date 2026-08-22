@@ -1,0 +1,188 @@
+{
+  "headline": {
+    "screensFound": 6,
+    "screensTested": 6,
+    "caseCount": 17,
+    "maturity": "ready",
+    "grades": {
+      "composite": 97,
+      "screen": 100,
+      "behavior": 100,
+      "endpoint": 100,
+      "journey": 100,
+      "locator": 78
+    }
+  },
+  "screens": [
+    {
+      "urlPath": "/index.html",
+      "maturity": "ready",
+      "metrics": {
+        "expectedBehaviors": 2,
+        "observedBehaviors": 2,
+        "behaviorRate": 100,
+        "endpointTotal": 0,
+        "endpointHit": 0,
+        "endpointRate": 100
+      },
+      "observed": [
+        "empty-grid",
+        "in-app-nav",
+        "render"
+      ],
+      "gaps": [],
+      "caseFiles": [
+        "qa/ui-automation/cases/home.spec.ts",
+        "qa/ui-automation/cases/invoice.spec.ts",
+        "qa/ui-automation/cases/journeys/p0-checkout-path.spec.ts"
+      ]
+    },
+    {
+      "urlPath": "/category.html",
+      "maturity": "ready",
+      "metrics": {
+        "expectedBehaviors": 2,
+        "observedBehaviors": 2,
+        "behaviorRate": 100,
+        "endpointTotal": 0,
+        "endpointHit": 0,
+        "endpointRate": 100
+      },
+      "observed": [
+        "empty-grid",
+        "in-app-nav",
+        "render"
+      ],
+      "gaps": [],
+      "caseFiles": [
+        "qa/ui-automation/cases/category.spec.ts",
+        "qa/ui-automation/cases/home.spec.ts",
+        "qa/ui-automation/cases/journeys/p0-checkout-path.spec.ts"
+      ]
+    },
+    {
+      "urlPath": "/product.html",
+      "maturity": "ready",
+      "metrics": {
+        "expectedBehaviors": 2,
+        "observedBehaviors": 2,
+        "behaviorRate": 100,
+        "endpointTotal": 0,
+        "endpointHit": 0,
+        "endpointRate": 100
+      },
+      "observed": [
+        "create",
+        "in-app-nav",
+        "render"
+      ],
+      "gaps": [],
+      "caseFiles": [
+        "qa/ui-automation/cases/category.spec.ts",
+        "qa/ui-automation/cases/product.spec.ts",
+        "qa/ui-automation/cases/journeys/p0-checkout-path.spec.ts"
+      ]
+    },
+    {
+      "urlPath": "/cart.html",
+      "maturity": "ready",
+      "metrics": {
+        "expectedBehaviors": 2,
+        "observedBehaviors": 2,
+        "behaviorRate": 100,
+        "endpointTotal": 0,
+        "endpointHit": 0,
+        "endpointRate": 100
+      },
+      "observed": [
+        "empty-grid",
+        "in-app-nav",
+        "render"
+      ],
+      "gaps": [],
+      "caseFiles": [
+        "qa/ui-automation/cases/cart.spec.ts",
+        "qa/ui-automation/cases/product.spec.ts",
+        "qa/ui-automation/cases/journeys/p0-checkout-path.spec.ts"
+      ]
+    },
+    {
+      "urlPath": "/checkout.html",
+      "maturity": "ready",
+      "metrics": {
+        "expectedBehaviors": 2,
+        "observedBehaviors": 2,
+        "behaviorRate": 100,
+        "endpointTotal": 0,
+        "endpointHit": 0,
+        "endpointRate": 100
+      },
+      "observed": [
+        "in-app-nav",
+        "render",
+        "validate"
+      ],
+      "gaps": [],
+      "caseFiles": [
+        "qa/ui-automation/cases/cart.spec.ts",
+        "qa/ui-automation/cases/checkout.spec.ts",
+        "qa/ui-automation/cases/journeys/p0-checkout-path.spec.ts"
+      ]
+    },
+    {
+      "urlPath": "/invoice.html",
+      "maturity": "ready",
+      "metrics": {
+        "expectedBehaviors": 2,
+        "observedBehaviors": 2,
+        "behaviorRate": 100,
+        "endpointTotal": 0,
+        "endpointHit": 0,
+        "endpointRate": 100
+      },
+      "observed": [
+        "empty-grid",
+        "in-app-nav",
+        "render"
+      ],
+      "gaps": [],
+      "caseFiles": [
+        "qa/ui-automation/cases/checkout.spec.ts",
+        "qa/ui-automation/cases/invoice.spec.ts",
+        "qa/ui-automation/cases/journeys/p0-checkout-path.spec.ts"
+      ]
+    }
+  ],
+  "journeys": [
+    {
+      "title": "从首页进入分类",
+      "satisfied": true,
+      "caseFile": "qa/ui-automation/cases/journeys/p0-checkout-path.spec.ts",
+      "blocker": null
+    },
+    {
+      "title": "按品类浏览并进入商品",
+      "satisfied": true,
+      "caseFile": "qa/ui-automation/cases/journeys/p0-checkout-path.spec.ts",
+      "blocker": null
+    },
+    {
+      "title": "加购后去购物车",
+      "satisfied": true,
+      "caseFile": "qa/ui-automation/cases/journeys/p0-checkout-path.spec.ts",
+      "blocker": null
+    },
+    {
+      "title": "购物车去结算",
+      "satisfied": true,
+      "caseFile": "qa/ui-automation/cases/journeys/p0-checkout-path.spec.ts",
+      "blocker": null
+    },
+    {
+      "title": "下单后查看发票",
+      "satisfied": true,
+      "caseFile": "qa/ui-automation/cases/checkout.spec.ts",
+      "blocker": null
+    }
+  ]
+}
