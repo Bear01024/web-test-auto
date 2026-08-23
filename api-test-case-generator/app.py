@@ -170,7 +170,30 @@ def render_cases(cases: list[TestCase], doc_label: str) -> None:
 
 def main() -> None:
     st.set_page_config(page_title="接口功能测试用例生成工具", page_icon="🧪", layout="wide")
-    st.title("🧪 接口功能测试用例生成工具")
+    st.html(
+        """
+        <style>
+            .app-title {
+                margin: 0 0 0.65rem;
+                font-size: 3rem;
+                font-weight: 700;
+                line-height: 1.2;
+                letter-spacing: -0.025em;
+            }
+            .app-title__text {
+                color: #123f32;
+                background: linear-gradient(105deg, #082f24 0%, #145a43 48%, #3f7758 100%);
+                -webkit-background-clip: text;
+                background-clip: text;
+                -webkit-text-fill-color: transparent;
+            }
+        </style>
+        <h1 class="app-title">
+            <span aria-hidden="true">🧪</span>
+            <span class="app-title__text">接口功能测试用例生成工具</span>
+        </h1>
+        """
+    )
     st.caption("从 OpenAPI 3.x 文档自动生成接口功能测试用例（正常 + 异常场景）；仅生成与展示，不发送 HTTP 请求。")
 
     with st.sidebar:
