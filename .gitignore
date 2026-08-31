@@ -4,5 +4,19 @@ Thumbs.db
 .idea/
 .vscode/
 .venv/
+.venv-codex/
+.cache/
 __pycache__/
 *.pyc
+
+# Local Codex/MCP runtime state and generated inspection files
+/.codex/
+/.codex_artifacts/
+/.playwright-mcp/
+/.tmp_feishu_doc.html
+/lark-auth-qr.png
+*.inspect.ndjson
+streamlit_*.log
+
+# Unrelated local design workspace ("小安")
+/pet-design/
