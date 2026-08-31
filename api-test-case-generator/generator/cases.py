@@ -25,8 +25,13 @@ def generate_cases(doc: dict[str, Any], include_auth: bool = True) -> list[TestC
     parser = OpenApiParser(doc)
     cases: list[TestCase] = []
     for op in parser.operations():
-        cases.extend(_OperationCaseGenerator(op, include_auth).generate())
+        cases.extend(generate_operation_cases(op, include_auth))
     return cases
+
+
+def generate_operation_cases(op: Operation, include_auth: bool = True) -> list[TestCase]:
+    """为单个操作生成测试用例（内置规则引擎，离线兜底 / LLM 失败回退时使用）。"""
+    return _OperationCaseGenerator(op, include_auth).generate()
 
 
 def _sanitize(text: str) -> str:
@@ -132,6 +137,9 @@ class _OperationCaseGenerator:
             category=category,
             scenario=scenario,
             description=description,
+            priority="P1" if scenario == SCENARIO_NORMAL else ("P2" if category == "业务资源异常" else "P3"),
+            precondition="无",
+            steps=[f"1 发送请求 {request.method} {request.path}", "2 查看响应状态码", "3 校验响应体与业务断言"],
             request=request,
             expected=Expected(status=expected_status, description=description, check_points=check_points),
         )

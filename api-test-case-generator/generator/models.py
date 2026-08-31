@@ -76,6 +76,9 @@ class TestCase:
     request: RequestSpec
     expected: Expected
     description: str = ""
+    priority: str = "P2"
+    precondition: str = ""
+    steps: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -89,6 +92,9 @@ class TestCase:
             "category": self.category,
             "scenario": self.scenario,
             "description": self.description,
+            "priority": self.priority,
+            "precondition": self.precondition,
+            "steps": self.steps,
             "request": self.request.to_dict(),
             "expected": self.expected.to_dict(),
         }
